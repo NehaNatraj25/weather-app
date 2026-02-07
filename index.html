@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Weather App</title>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: "Segoe UI", sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #1d2671, #c33764);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .weather-container {
+      background: rgba(255, 255, 255, 0.95);
+      padding: 25px;
+      width: 100%;
+      max-width: 360px;
+      border-radius: 15px;
+      text-align: center;
+      box-shadow: 0 15px 30px rgba(0, 0, 0, 0.3);
+    }
+
+    h1 {
+      margin-bottom: 15px;
+    }
+
+    .search-box {
+      display: flex;
+      gap: 10px;
+    }
+
+    .search-box input {
+      flex: 1;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+    }
+
+    .search-box button,
+    .location-btn,
+    .toggle button {
+      padding: 10px;
+      border: none;
+      border-radius: 8px;
+      background: #6c63ff;
+      color: white;
+      cursor: pointer;
+    }
+
+    .location-btn {
+      width: 100%;
+      margin-top: 10px;
+    }
+
+    .toggle {
+      margin: 10px 0;
+    }
+
+    .weather-result {
+      margin-top: 15px;
+      font-size: 18px;
+    }
+
+    .weather-result img {
+      width: 70px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="weather-container">
+    <h1>🌦 Weather App</h1>
+
+    <div class="search-box">
+      <input id="locationInput" type="text" placeholder="Enter city name..." />
+      <button onclick="getWeather()">Search</button>
+    </div>
+
+    <button class="location-btn" onclick="getUserLocation()">
+      📍 Use My Location
+    </button>
+
+    <div class="toggle">
+      <button onclick="toggleUnit()">°C / °F</button>
+    </div>
+
+    <div class="weather-result" id="weatherResult"></div>
+  </div>
+
+  <script>
+    const apiKey = "d2d84a95981645afa2b123122260702";
+    let isCelsius = true;
+    let lastData = null;
+
+    function displayWeather(data) {
+      lastData = data;
+
+      const temp = isCelsius
+        ? `${data.current.temp_c} °C`
+        : `${data.current.temp_f} °F`;
+
+      document.getElementById("weatherResult").innerHTML = `
+        <h2>${data.location.name}, ${data.location.country}</h2>
+        <img src="https:${data.current.condition.icon}" />
+        <p><strong>${temp}</strong></p>
+        <p>${data.current.condition.text}</p>
+        <p>💨 Wind: ${data.current.wind_kph} km/h</p>
+        <p>💧 Humidity: ${data.current.humidity}%</p>
+      `;
+    }
+
+    function getWeather() {
+      const location = document.getElementById("locationInput").value;
+      if (!location) {
+        alert("Please enter a city name");
+        return;
+      }
+      fetchWeather(`q=${location}`);
+    }
+
+    function fetchWeather(query) {
+      document.getElementById("weatherResult").innerHTML = "⏳ Loading...";
+
+      fetch(`http://api.weatherapi.com/v1/current.json?key=${apiKey}&${query}`)
+        .then(res => res.json())
+        .then(data => {
+          if (data.error) throw new Error();
+          displayWeather(data);
+        })
+        .catch(() => {
+          document.getElementById("weatherResult").innerHTML =
+            "❌ Location not found";
+        });
+    }
+
+    function getUserLocation() {
+      if (!navigator.geolocation) {
+        alert("Geolocation not supported");
+        return;
+      }
+
+      navigator.geolocation.getCurrentPosition(position => {
+        const lat = position.coords.latitude;
+        const lon = position.coords.longitude;
+        fetchWeather(`q=${lat},${lon}`);
+      });
+    }
+
+    function toggleUnit() {
+      if (!lastData) return;
+      isCelsius = !isCelsius;
+      displayWeather(lastData);
+    }
+  </script>
+
+</body>
+</html>
